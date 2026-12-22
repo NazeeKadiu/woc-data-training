@@ -76,3 +76,30 @@ While most rows contain positive quantities (`1` to `20`), **64 rows** contain n
 
 ## Additional Note
 - **`Order Date`:** Mixes timestamp formats (e.g., `2024-01-01 09:08`) with date-only formats (e.g., `01/01/2024`).
+
+
+order_items (1 row per line item)
+
+order_item_id (PK), order_id (FK → orders), fish_id (FK → fish), quantity, unit_price, discount, line_total
+
+Here is the quick cheat sheet for the relationship lines:
+
+|| = One (exact)
+
+o{ = Zero or many (the { looks like the crow's foot / forked tail)
+
+|{ = One or many
+
+When you connect two tables, you combine the left side, -- (a solid line), and the right side. For example:
+
+||--o{ means "one-to-many" (one row on the left can link to zero or many rows on the right).
+
+
+erDiagram
+
+orders{
+  order_id: PK
+  order_items:
+}
+
+order_items
