@@ -25,3 +25,9 @@
 | Customer Identity | 5-tier rule (Name+Email → Name+Phone → Name+Postcode → Name-only if unique → Unlinked) | Safely resolves 7 of 8 blank Walk-ins without guessing on `mohammed wilson` (2 distinct emails/phones). |
 | Price History / Snowflake | Flat SCD Type 2 `fish` table (rejected snowflake variant) | Preserves historical pricing (`price_from`, `price_to`, `is_current`) without extra joins for a small product catalog. |
 | Refunds | Keep in `order_items` with `is_refund` flag | Simple net revenue calculation (`SUM(line_total)`) without adding a 5th table. |
+
+
+## Module 4: Batch Ingestion
+
+* **Bronze layout:** `bronze/ingest_date=YYYY-MM-DD/` — keeps all raw files from a daily batch together, unchanged, alongside a `_metadata.json` file (source filename, SHA-256 checksum, ingestion timestamp, batch ID).
+* **Tool choice:** Python + `requests` for HTTP calls, pagination, and retry logging (lightweight local setup without Docker/Airbyte overhead).
