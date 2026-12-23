@@ -8,7 +8,8 @@ from pathlib import Path
 # 1. Where are the raw files located? (Adjust if yours are in data/ or raw/)
 SOURCE_DIR = Path("data")
 INGEST_DATE = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-BRONZE_DIR = Path(f"bronze/ingest_date={INGEST_DATE}")
+RUN_TS = datetime.now(timezone.utc).strftime("%H%M%S")
+BRONZE_DIR = Path(f"bronze/ingest_date={INGEST_DATE}/run_ts={RUN_TS}")
 
 STATIC_FILES = [
     Path("data/raw/fish_market_sales.csv"),
