@@ -38,3 +38,11 @@ erDiagram
         date price_to
         boolean is_current
     }
+
+
+## Grain Statements
+
+* **`silver_customers`:** One row per unique customer identity (resolved via the 5-tier identity rule: Name+Email → Name+Phone → Name+Postcode → Unique Name → Unlinked).
+* **`silver_fish`:** One row per unique fish species and unit price version (SCD Type 2: `price_from` to `price_to`).
+* **`silver_orders`:** One row per unique order (`order_id`).
+* **`silver_order_items`:** One row per line item on an order (including negative-quantity refund lines flagged with `is_refund = true`).
