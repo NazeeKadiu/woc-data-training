@@ -40,3 +40,6 @@ metastore_db/
 
 # large files
 *.csv
+
+# pipelines
+bronze/
