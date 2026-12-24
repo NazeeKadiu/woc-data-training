@@ -12,7 +12,7 @@ RETRY_COUNT = 0
 SOURCE_DIR = Path("data")
 INGEST_DATE = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 RUN_TS = datetime.now(timezone.utc).strftime("%H%M%S")
-BRONZE_DIR = Path(f"bronze/ingest_date={INGEST_DATE}/run_ts={RUN_TS}")
+BRONZE_DIR = Path(f"lake/bronze/ingest_date={INGEST_DATE}/run_ts={RUN_TS}")
 
 STATIC_FILES = [
     Path("data/raw/fish_market_sales.csv"),
@@ -23,7 +23,7 @@ STATIC_FILES = [
 
 API_BASE_URL = "http://localhost:8000"
 
-WATERMARK_FILE = Path("bronze/_watermark.json")
+WATERMARK_FILE = Path("lake/bronze/_watermark.json")
 
 
 def load_watermark() -> str | None:
