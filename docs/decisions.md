@@ -44,3 +44,30 @@
 | **Full vs. Incremental Load** | **Full snapshot** for small reference endpoints (`/fish`, `/prices`); **incremental watermark** (`?since=<posted_at>`) for growing transactional data (`/reviews`) | Reference data is small and may change in place (full snapshot is safer); event data grows continuously (incremental avoids duplicates and wasted bandwidth) | On a fresh run with no watermark, `/reviews` automatically performs a full load first |
 | **Watermark Persistence** | Store `reviews_posted_at` outside the run folder at `bronze/_watermark.json`; only update when new rows are returned | Each run creates a new `run_ts=...` folder, so the bookmark needs a fixed path; skipping overwrites on 0 rows preserves idempotency | In production, store watermarks in a database/Delta metadata table rather than a local JSON file |
 | **Runtime Observability** | Measure `duration_seconds` with `time.monotonic()`, track `total_retries`, and record per-source counts/checksums in `_run_report.json` | Measures true elapsed duration (immune to clock jumps) and surfaces flaky upstream APIs or unexpected 0-row drops | Easy to inspect locally or ingest into monitoring dashboards |
+
+
+# Module 5: Lakehouse — Decision Log
+
+## 1. Table Format: Delta Lake
+- **Date:** 2026-12-26
+- **Decision:** Chose **Delta Lake** for this training module over Apache Iceberg and is the native default in Databricks.
+- **Why:** It runs easily locally with the `deltalake` Python library and gives me hands-on practice with ACID updates, time travel via `_delta_log/`, and schema evolution without extra setup.
+- **Consequences:** I can test versioning, updates, and schema changes directly in my repo. Iceberg solves the same problems in other ecosystems, so the core concepts carry over either way.
+
+## 2. File Format: CSV vs. Parquet
+- **Date:** 2026-12-26
+- **Decision:** Store Silver data in **Parquet** instead of CSV.
+- **Why:** In my benchmark, Parquet was **7.04x smaller** and **~14.1x faster** on an aggregate query because it stores data column-by-column with compression.
+- **Consequences:** Faster queries and much lower storage footprint. The trade-off is that Parquet is binary, so I need a tool like DuckDB or pandas to inspect it rather than opening it as plain text.
+
+## 3. Time Travel & Schema Evolution
+- **Date:** 2026-12-26
+- **Decision:** Use Delta Lake updates, history logging, and schema merging (`schema_mode="merge"`) instead of overwriting or rebuilding tables.
+- **Why:** Updating a record creates a new version while keeping previous versions accessible through `_delta_log/`, and adding a new column (`is_promotion`) works without breaking existing rows.
+- **Consequences:** Built-in audit trail, rollback safety, and flexible schema changes (existing rows simply get `None` for the new column). The trade-off is keeping older file versions on disk until cleaned up.
+
+## 4. Partitioning Strategy
+- **Date:** 2026-12-26
+- **Decision:** Keep small datasets **unpartitioned** in Silver.
+- **Why:** Partitioning my small Parquet file by month split `1` file into **`708` tiny files** and created messy folder names because the date column was still stored as raw strings.
+- **Consequences:** Avoids the small-files problem and unnecessary metadata overhead at this scale. I'll only revisit partitioning on larger datasets after properly typing dates.
