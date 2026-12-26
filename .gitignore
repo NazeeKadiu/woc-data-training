@@ -42,4 +42,4 @@ metastore_db/
 *.csv
 
 # pipelines
-bronze/
+lake/
