@@ -10,8 +10,6 @@ select distinct
     cast(quantity as integer) as quantity,
     cast(replace(trim("Unit Price"), '£', '') as decimal(10, 2)) as unit_price,
     cast("Line Total" as decimal(10, 2)) as line_total,
-    ingest_date,
-    run_ts,
     cast(coalesce(
         try_strptime(trim("Order Date"), '%Y-%m-%d %H:%M'),
         try_strptime(trim("Order Date"), '%Y-%m-%d'),
@@ -19,21 +17,33 @@ select distinct
         try_strptime(trim("Order Date"), '%d-%m-%Y'),
         try_strptime(trim("Order Date"), '%d %b %Y')
     ) as date) as order_date,
+    ingest_date,
+    run_ts,
+
+    -- Rule 5: Generate deterministic surrogate key (email -> phone -> customer_name)
+    trim("Order ID") as order_id,
 
     -- Product & Order Line Details
-    trim("Order ID") as order_id,
     trim("Customer Name") as customer_name,
-
-    -- Rule 1: Clean Unit Price (strip £ and cast to decimal)
     lower(trim(email)) as email,
 
-    -- Rule 2: Clean Discount ('10%' -> 0.10, NULL -> 0.00)
+    -- Rule 1: Clean Unit Price (strip £ and cast to decimal)
     trim(phone) as phone,
 
+    -- Rule 2: Clean Discount ('10%' -> 0.10, NULL -> 0.00)
     nullif(trim("Delivery Address"), '') as delivery_address,
 
-    -- Rule 3a: Keep the full timestamp (so we don't lose time-of-day data)
     upper(trim(postcode)) as postcode,
+
+    -- Rule 3a: Keep the full timestamp (so we don't lose time-of-day data)
+    md5(
+        coalesce(
+            nullif(trim(lower(email)), ''),
+            nullif(trim(phone), ''),
+            nullif(trim(lower(customer_name)), ''),
+            'unknown'
+        )
+    ) as customer_key,
 
     -- Rule 3b: Also extract a clean DATE for easy daily/monthly reporting
     trim(fish) as fish,
