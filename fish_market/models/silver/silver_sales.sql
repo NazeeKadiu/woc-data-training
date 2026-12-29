@@ -60,7 +60,13 @@ select distinct
         try_strptime(trim("Order Date"), '%d-%m-%Y'),
         try_strptime(trim("Order Date"), '%d %b %Y')
     ) as order_timestamp,
-    lower(trim("Sales Channel")) as sales_channel,
+    case
+        when lower(trim("Sales Channel")) in ('web', 'website', 'online') then 'web'
+        when lower(trim("Sales Channel")) in ('walk-in', 'walk in') then 'walk-in'
+        when lower(trim("Sales Channel")) = 'store' then 'store'
+        when lower(trim("Sales Channel")) in ('phone', 'phone order', 'telephone') then 'phone'
+        else lower(trim("Sales Channel"))
+    end as sales_channel,
     trim(store) as store,
 
     -- Ingestion metadata (lineage)
