@@ -71,3 +71,17 @@
 - **Decision:** Keep small datasets **unpartitioned** in Silver.
 - **Why:** Partitioning my small Parquet file by month split `1` file into **`708` tiny files** and created messy folder names because the date column was still stored as raw strings.
 - **Consequences:** Avoids the small-files problem and unnecessary metadata overhead at this scale. I'll only revisit partitioning on larger datasets after properly typing dates.
+
+
+## Decision Log — Module 6: Transformation
+
+**Date:** 2026-12-30
+
+| Decision | Why | Consequences |
+| --- | --- | --- |
+| **Route invalid rows to `silver_sales_quarantine` with a `quarantine_reason` column** | 72 rows failed the line-total calculation (`quantity × unit_price ≠ line_total`, off by 10×). Isolating them with `quarantine_reason = 'line_total_math_mismatch'` keeps bad data out of Gold while remaining auditable. | Zero rows are silently dropped; every rejected row has a documented reason (0 nulls), and revenue reporting stays accurate. |
+| **Deduplicate raw sales in the Silver layer** | Remove 29 duplicate records before loading Gold fact and dimension tables. | Preserves exact row-count reconciliation: `17,005 raw = 16,904 silver + 72 quarantine + 29 duplicates`. |
+| **Implement SCD Type 2 in `dim_customer` partitioned by `customer_key`** | Partitioning by `customer_key` and using `lead(valid_from) - interval 1 day` for `valid_to` (with `is_current` derived from `valid_to is null`) tracks address moves accurately without merging different people who share a name. | Preserves historical addresses for point-in-time order reporting (e.g., Ella Williams's move on `2024-12-22`). Note: postcode formatting differences (`SE19XZ` vs. `SE1 9XZ`) can still create separate keys if not standardized upstream. |
+| **Implement SCD Type 2 in `dim_fish` for price history** | Track unit price changes over time using `valid_from`, `valid_to`, and `is_current` rather than overwriting the old price. | Enables accurate before-and-after analysis of the Carp price cut (`£35 → £15` on `2024-07-06`). |
+| **Roll up weekly revenue from `gold_daily_sales` using the GBP revenue column** | Summing `total_orders` produced order counts (e.g., 78 orders in week 1) instead of monetary revenue. | Weekly sales figures accurately reflect GBP revenue (e.g., £5,704.05 in week 1). |
+| **Generate documentation with `dbt docs generate` and validate with `dbt test`** | Provide automated data quality checks and a browsable data dictionary/lineage view in `target/`. | All tests pass and Gold table schemas, column types, and lineage are documented for review. |
