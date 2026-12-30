@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  # -------------------------
+  # DIMENSIONS
+  # -------------------------
+  - name: dim_channel
+    columns:
+      - name: channel_key
+        tests: [unique, not_null]
+      - name: sales_channel
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['web', 'walk-in', 'store', 'phone']
+
+  - name: dim_store
+    columns:
+      - name: store_key
+        tests: [unique, not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+
+  - name: dim_fish
+    columns:
+      - name: fish_key
+        tests: [unique, not_null]
+
+  - name: dim_customer
+    columns:
+      - name: customer_sk
+        tests: [unique, not_null]
+
+  # -------------------------
+  # FACT TABLES
+  # -------------------------
+  - name: fact_sales
+    columns:
+      - name: line_total
+        tests: [not_null]
+      - name: fish_key
+        tests:
+          - relationships:
+              to: ref('dim_fish')
+              field: fish_key
+      - name: customer_sk
+        tests:
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_sk
+      - name: channel_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_channel')
+              field: channel_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_store')
+              field: store_key
+
+  - name: fact_reviews
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: rating
+        tests: [not_null]
+      - name: fish_key
+        # No not_null here because 146 general reviews intentionally have no fish
+        tests:
+          - relationships:
+              to: ref('dim_fish')
+              field: fish_key
