@@ -141,12 +141,26 @@ fish_market_job = dg.define_asset_job(
     selection=dg.AssetSelection.all(),
 )
 
-# Daily schedule (06:00 UTC)
+# Daily schedule (06:00 UK time, handles GMT/BST automatically)
 daily_schedule = dg.ScheduleDefinition(
     job=fish_market_job,
     cron_schedule="0 6 * * *",
-    execution_timezone="UTC",
+    execution_timezone="Europe/London",
 )
+
+
+@dg.run_failure_sensor
+def notify_on_failure(context: dg.RunFailureSensorContext):
+    """Logs a clearly visible alert whenever any pipeline run fails."""
+    job_name = context.dagster_run.job_name
+    run_id = context.dagster_run.run_id
+    error_msg = (
+        context.failure_event.message if context.failure_event else "Unknown error"
+    )
+    context.log.error(
+        f"🚨 [ALERT] Pipeline '{job_name}' FAILED (run_id={run_id}): {error_msg}"
+    )
+
 
 defs = dg.Definitions(
     assets=[
@@ -159,4 +173,5 @@ defs = dg.Definitions(
     ],
     jobs=[fish_market_job],
     schedules=[daily_schedule],
+    sensors=[notify_on_failure],
 )
