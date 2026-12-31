@@ -1,8 +1,0 @@
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - LOGS_CAPTURED - Capturing logs for process (pid: 11513).
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - publish_report - STEP_START - Started execution of step "publish_report".
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mINFO[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - publish_report - Publishing run summary report...
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - publish_report - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - publish_report - Writing file at: /Users/nazee.kadiu/Projects/woc-data-training/.tmp_dagster_home_fveji5cg/storage/publish_report using PickledObjectFilesystemIOManager...
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - publish_report - ASSET_MATERIALIZATION - Materialized value publish_report.
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - publish_report - HANDLED_OUTPUT - Handled output "result" using IO manager "io_manager"
-[32m2026-12-30 20:19:37 +0000[0m - dagster - [34mDEBUG[0m - __ASSET_JOB - 5cd775ac-dd94-41f6-a383-f548584f1709 - 11513 - publish_report - STEP_SUCCESS - Finished execution of step "publish_report" in 44ms.
