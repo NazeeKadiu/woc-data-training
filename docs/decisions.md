@@ -85,3 +85,12 @@
 | **Implement SCD Type 2 in `dim_fish` for price history** | Track unit price changes over time using `valid_from`, `valid_to`, and `is_current` rather than overwriting the old price. | Enables accurate before-and-after analysis of the Carp price cut (`£35 → £15` on `2024-07-06`). |
 | **Roll up weekly revenue from `gold_daily_sales` using the GBP revenue column** | Summing `total_orders` produced order counts (e.g., 78 orders in week 1) instead of monetary revenue. | Weekly sales figures accurately reflect GBP revenue (e.g., £5,704.05 in week 1). |
 | **Generate documentation with `dbt docs generate` and validate with `dbt test`** | Provide automated data quality checks and a browsable data dictionary/lineage view in `target/`. | All tests pass and Gold table schemas, column types, and lineage are documented for review. |
+
+
+## Decision Log — Module 7: Orchestration
+
+**Date:** 2026-12-30
+
+| Decision | Why | Consequences |
+| :--- | :--- | :--- |
+| **Choose Dagster as the local orchestrator** | Lightweight to install in an existing Python `.venv` (via `dagster`, `dagster-webserver`, and `dagster-dbt`) without spinning up a heavy multi-service Airflow stack. Fits naturally with our dbt + DuckDB project and gives us native asset lineage, built-in retries, cron schedules, date-partitioned backfills, and a clean local web UI (`dagster dev`). | Fast local iteration and clear visual run graphs for every stage (`ingest_files` + `ingest_api` → `bronze_to_silver` → `silver_to_gold` → `run_tests` → `publish_report`). The core orchestration concepts (dependencies, retries, schedules, backfills, alerts) transfer directly to Airflow or Databricks Workflows later. |
