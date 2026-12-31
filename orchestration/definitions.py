@@ -14,12 +14,12 @@ DBT_DIR = PROJECT_ROOT / "fish_market"
 
 @dg.asset
 def ingest_files(context: dg.AssetExecutionContext):
-    """Ingests raw CSV/JSON files and API data via scripts/ingest.py."""
+    """Ingests raw CSV/JSON static files via scripts/ingest.py --only files."""
     script_path = SCRIPTS_DIR / "ingest.py"
-    context.log.info(f"Running {script_path}...")
+    context.log.info(f"Running {script_path} --only files...")
 
     result = subprocess.run(
-        [sys.executable, str(script_path)],
+        [sys.executable, str(script_path), "--only", "files"],
         cwd=str(PROJECT_ROOT),
         capture_output=True,
         text=True,
@@ -32,10 +32,26 @@ def ingest_files(context: dg.AssetExecutionContext):
 
 @dg.asset(retry_policy=dg.RetryPolicy(max_retries=2, delay=5))
 def ingest_api(context: dg.AssetExecutionContext):
-    """Confirms the mock API server is reachable and ready."""
-    context.log.info(
-        "API ingestion is already handled by scripts/ingest.py against the running mock_api.py server."
+    """Ingests API data via scripts/ingest.py --only api with retries."""
+    script_path = SCRIPTS_DIR / "ingest.py"
+    context.log.info(f"Running {script_path} --only api...")
+
+    result = subprocess.run(
+        [sys.executable, str(script_path), "--only", "api"],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
     )
+
+    if result.stdout:
+        context.log.info(result.stdout)
+    if result.stderr:
+        context.log.warning(result.stderr)
+
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"ingest_api failed (exit {result.returncode}). Triggering Dagster retry."
+        )
 
 
 @dg.asset(deps=[ingest_files, ingest_api])
