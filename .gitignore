@@ -43,3 +43,7 @@ metastore_db/
 
 # pipelines
 lake/
+
+# Dagster local runtime / temp files
+.tmp_dagster_home_*
+dagster_home/

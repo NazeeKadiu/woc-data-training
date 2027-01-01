@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import json
 import shutil
@@ -177,19 +178,46 @@ def land_static_files() -> list[dict]:
 
 
 if __name__ == "__main__":
-    start_time = time.monotonic()
+    parser = argparse.ArgumentParser(description="Ingest Fish Market Bronze data.")
+    parser.add_argument(
+        "--only",
+        choices=["files", "api", "all"],
+        default="all",
+        help="Run only static file ingestion, only API ingestion, or both.",
+    )
+    parser.add_argument(
+        "--date",
+        default=INGEST_DATE,
+        help="Logical run date (YYYY-MM-DD) for the Bronze partition.",
+    )
+    args = parser.parse_args()
 
-    meta = land_static_files()
-    meta.extend(land_api_data())
+    # Override the partition directory using the logical run date
+    INGEST_DATE = args.date
+    BRONZE_DIR = Path(f"lake/bronze/ingest_date={INGEST_DATE}/run_ts={RUN_TS}")
+
+    start_time = time.monotonic()
+    meta = []
+
+    if args.only in ("files", "all"):
+        meta.extend(land_static_files())
+
+    if args.only in ("api", "all"):
+        meta.extend(land_api_data())
 
     duration_s = round(time.monotonic() - start_time, 2)
 
-    meta_path = BRONZE_DIR / "_metadata.json"
+    meta_path = (
+        BRONZE_DIR / f"_metadata_{args.only}.json"
+        if args.only != "all"
+        else BRONZE_DIR / "_metadata.json"
+    )
     meta_path.write_text(json.dumps(meta, indent=2))
-    print(f"[OK] Wrote combined metadata -> {meta_path}")
+    print(f"[OK] Wrote metadata -> {meta_path}")
 
     report = {
         "batch_id": BATCH_ID,
+        "mode": args.only,
         "ingested_at": INGESTED_AT,
         "bronze_dir": str(BRONZE_DIR),
         "duration_seconds": duration_s,
@@ -204,7 +232,11 @@ if __name__ == "__main__":
         ],
     }
 
-    report_path = BRONZE_DIR / "_run_report.json"
+    report_path = (
+        BRONZE_DIR / f"_run_report_{args.only}.json"
+        if args.only != "all"
+        else BRONZE_DIR / "_run_report.json"
+    )
     report_path.write_text(json.dumps(report, indent=2))
 
     print("\n=== RUN REPORT ===")
