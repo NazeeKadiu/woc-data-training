@@ -185,7 +185,16 @@ if __name__ == "__main__":
         default="all",
         help="Run only static file ingestion, only API ingestion, or both.",
     )
+    parser.add_argument(
+        "--date",
+        default=INGEST_DATE,
+        help="Logical run date (YYYY-MM-DD) for the Bronze partition.",
+    )
     args = parser.parse_args()
+
+    # Override the partition directory using the logical run date
+    INGEST_DATE = args.date
+    BRONZE_DIR = Path(f"lake/bronze/ingest_date={INGEST_DATE}/run_ts={RUN_TS}")
 
     start_time = time.monotonic()
     meta = []
