@@ -100,3 +100,64 @@ print(f"Gold revenue:                £{gold_rev}")
 print(
     f"Revenue reconcile:           {'PASS' if rev_diff == 0 else f'FAIL (diff: £{rev_diff})'}"
 )
+
+
+# --- TASK 2: FRESHNESS CHECK ---
+print("\n=== TASK 2: FRESHNESS CHECK ===")
+
+latest_order = db.execute("SELECT MAX(order_date) FROM gold_daily_sales").fetchone()[0]
+max_age_days = 7  # adjust threshold to fit your dataset/SLA
+
+# Calculate age in days relative to today (or your dataset's expected run date)
+age_days = db.execute("""
+    SELECT DATE_DIFF('day', MAX(order_date), CURRENT_DATE)
+    FROM gold_daily_sales
+""").fetchone()[0]
+
+print(f"Latest order_date:  {latest_order}")
+print(f"Age (vs today):     {age_days} days (threshold: <= {max_age_days} days)")
+is_fresh = age_days is not None and 0 <= age_days <= max_age_days
+print(f"Freshness gate:     {'PASS' if is_fresh else 'FAIL (stale or future-dated)'}")
+
+
+# --- TASK 3: VOLUME ANOMALY CHECK ---
+print("\n=== TASK 3: VOLUME ANOMALY CHECK ===")
+
+stats = db.execute("""
+    WITH daily AS (
+        SELECT order_date, total_orders
+        FROM gold_daily_sales
+        WHERE order_date <= CURRENT_DATE  -- ignore future-dated typos like 2052-12-27
+    ),
+    baseline AS (
+        SELECT
+            AVG(total_orders) AS avg_orders,
+            STDDEV(total_orders) AS std_orders
+        FROM daily
+    ),
+    latest AS (
+        SELECT order_date, total_orders
+        FROM daily
+        ORDER BY order_date DESC
+        LIMIT 1
+    )
+    SELECT
+        l.order_date,
+        l.total_orders,
+        ROUND(b.avg_orders, 2) AS avg_orders,
+        ROUND(b.std_orders, 2) AS std_orders
+    FROM latest l
+    CROSS JOIN baseline b
+""").fetchone()
+
+latest_dt, latest_orders, avg_orders, std_orders = stats
+lower_bound = round(max(0, avg_orders - 2 * std_orders), 2)
+upper_bound = round(avg_orders + 2 * std_orders, 2)
+is_normal_volume = lower_bound <= latest_orders <= upper_bound
+
+print(f"Latest valid date:  {latest_dt}")
+print(f"Latest orders:      {latest_orders}")
+print(f"Baseline avg:       {avg_orders} (±2 std band: {lower_bound} – {upper_bound})")
+print(
+    f"Volume gate:        {'PASS' if is_normal_volume else 'FAIL (anomaly detected)'}"
+)
