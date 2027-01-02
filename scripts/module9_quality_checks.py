@@ -71,3 +71,32 @@ print(
 print(
     f"Quarantine gate:    {'PASS' if rejected_rate < REJECTED_RATE_THRESHOLD else 'FAIL'}"
 )
+
+# --- STEP 1C: GOLD CHECKS ---
+print("\n=== TASK 1: GOLD CHECKS ===")
+
+# 1. Revenue reconciliation: Gold vs. Silver
+# 1. Revenue reconciliation: Gold vs. Silver (matching Gold's math filter)
+silver_rev = db.execute("""
+    SELECT ROUND(SUM(line_total), 2)
+    FROM silver_sales
+    WHERE abs((quantity * unit_price * (1 - discount_rate)) - line_total) <= 0.05
+""").fetchone()[0]
+
+excluded_rev = db.execute("""
+    SELECT ROUND(SUM(line_total), 2)
+    FROM silver_sales
+    WHERE abs((quantity * unit_price * (1 - discount_rate)) - line_total) > 0.05
+""").fetchone()[0]
+
+gold_rev = db.execute(
+    "SELECT ROUND(SUM(total_revenue), 2) FROM gold_daily_sales"
+).fetchone()[0]
+rev_diff = abs((gold_rev or 0) - (silver_rev or 0))
+
+print(f"Silver revenue (valid math): £{silver_rev}")
+print(f"Silver excluded (>5p diff):  £{excluded_rev}")
+print(f"Gold revenue:                £{gold_rev}")
+print(
+    f"Revenue reconcile:           {'PASS' if rev_diff == 0 else f'FAIL (diff: £{rev_diff})'}"
+)
